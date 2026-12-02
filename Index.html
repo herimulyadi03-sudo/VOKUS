@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VOKUS - Visit ODP Fokus</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --tsel-red: #E60000;
+      --tsel-dark-red: #B80000;
+      --tsel-navy: #0B192C;
+      --tsel-navy-light: #162B49;
+      --bg-light: #F4F6F9;
+      --white: #FFFFFF;
+      --text-dark: #1E293B;
+      --text-muted: #64748B;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --border: #E2E8F0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--bg-light); color: var(--text-dark); overflow-x: hidden; }
+
+    #login-screen {
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--tsel-navy) 0%, #1a0505 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: var(--white);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 20px;
+      padding: 32px 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 96px;
+      height: 96px;
+      background: var(--tsel-red);
+      color: var(--white);
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(230, 0, 0, 0.25);
+    }
+
+    .brand-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .login-card h1 { font-size: 24px; font-weight: 800; color: var(--tsel-navy); }
+    .login-card p { font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 24px; }
+
+    #app-container { display: none; min-height: 100vh; }
+
+    .sidebar {
+      width: 260px;
+      background: var(--tsel-navy);
+      color: var(--white);
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 1000;
+      transition: transform 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 20px;
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-header .logo-icon {
+      background: var(--tsel-red);
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .sidebar-header .logo-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .user-profile-box {
+      padding: 16px 20px;
+      background: var(--tsel-navy-light);
+      margin: 12px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    .user-profile-box .sf-name { font-weight: 700; font-size: 15px; color: #fff; }
+    .user-profile-box .sf-meta { color: #94A3B8; font-size: 12px; margin-top: 4px; }
+
+    .nav-menu { list-style: none; padding: 10px 12px; flex: 1; }
+    .nav-item {
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #CBD5E1;
+      transition: all 0.2s;
+    }
+    .nav-item:hover, .nav-item.active { background: var(--tsel-red); color: var(--white); }
+
+    .main-content { margin-left: 260px; padding: 20px; padding-bottom: 80px; }
+
+    .mobile-topbar {
+      display: none;
+      background: var(--tsel-navy);
+      color: var(--white);
+      padding: 14px 16px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--tsel-navy);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--white);
+      padding: 16px;
+      border-radius: 14px;
+      border-left: 4px solid var(--tsel-red);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .stat-card.navy { border-left-color: var(--tsel-navy); }
+    .stat-card.green { border-left-color: var(--success); }
+    .stat-card.yellow { border-left-color: var(--warning); }
+    .stat-card.gray { border-left-color: var(--text-muted); }
+
+    .stat-val { font-size: 24px; font-weight: 800; color: var(--tsel-navy); }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+
+    .progress-wrap { background: #E2E8F0; border-radius: 99px; height: 14px; overflow: hidden; margin: 10px 0; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--tsel-red), #FF4D4D); width: 0%; transition: width 0.5s ease; }
+
+    .form-group { margin-bottom: 14px; text-align: left; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--tsel-navy); }
+    .form-control { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 14px; background: #fff; }
+    .form-control:focus { outline: none; border-color: var(--tsel-red); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 20px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      border: none; cursor: pointer; transition: all 0.2s; width: 100%; text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--tsel-red); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--tsel-dark-red); }
+    .btn-navy { background: var(--tsel-navy); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--tsel-navy); color: var(--tsel-navy); }
+    .btn-sm { padding: 8px 12px; font-size: 12px; width: auto; border-radius: 8px; }
+
+    .gps-banner { background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+    .gps-banner.valid { background: #ECFDF5; border-color: var(--success); }
+    .gps-banner.invalid { background: #FEF2F2; border-color: var(--danger); }
+
+    #map { width: 100%; height: 360px; border-radius: 14px; border: 1px solid var(--border); background: #E2E8F0; z-index: 1; }
+
+    .camera-box { position: relative; width: 100%; min-height: 220px; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+    #camera-video, #camera-preview { width: 100%; max-height: 320px; object-fit: cover; display: block; }
+
+    .timer-box { background: var(--tsel-navy); color: #fff; padding: 16px; border-radius: 14px; text-align: center; margin-bottom: 16px; }
+    .timer-digits { font-size: 32px; font-weight: 800; letter-spacing: 2px; color: #FBBF24; margin: 4px 0; }
+
+    .badge { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge-red { background: #FEE2E2; color: #DC2626; }
+    .badge-yellow { background: #FEF3C7; color: #D97706; }
+    .badge-green { background: #D1FAE5; color: #059669; }
+    .badge-gray { background: #E2E8F0; color: #475569; }
+
+    .table-responsive { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #F8FAFC; font-weight: 700; color: var(--tsel-navy); }
+
+    #loading-overlay {
+      position: fixed; inset: 0; background: rgba(11, 25, 44, 0.85); z-index: 9999;
+      display: none; flex-direction: column; align-items: center; justify-content: center; color: #fff;
+    }
+
+    .spinner {
+      width: 44px; height: 44px; border: 4px solid rgba(255,255,255,0.2); border-top-color: var(--tsel-red);
+      border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 10000; width: 90%; max-width: 420px; display: none; }
+    .toast-box {
+      background: var(--tsel-navy); color: #fff; padding: 14px 18px; border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3); display: flex; align-items: flex-start; gap: 12px;
+      font-size: 13px; line-height: 1.4; border-left: 5px solid var(--tsel-red);
+    }
+    .toast-box.success { border-left-color: var(--success); }
+    .toast-box.error { border-left-color: var(--danger); }
+
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left: 0; padding: 14px; }
+      .mobile-topbar { display: flex; }
+    }
+  </style>
+</head>
+<body data-max-radius="20" data-min-duration="15" data-max-accuracy="35">
+
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div id="loading-text" style="font-weight: 600; font-size: 14px;">Memproses data...</div>
+  </div>
+
+  <div id="toast-container">
+    <div class="toast-box" id="toast-box">
+      <i id="toast-icon" class="fa-solid fa-circle-info" style="font-size:18px; margin-top:2px;"></i>
+      <div style="flex:1;" id="toast-message">-</div>
+      <button type="button" onclick="closeToast()" style="background:none; border:none; color:#94A3B8; cursor:pointer; font-size:16px;">&times;</button>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="brand-badge">
+        <img src="https://drive.google.com/file/d/1bIRLoZTuKIZZLGwdNEKy7NxSA4fQM_hL/view?usp=sharing"Logo VOKUS Rajawali">
+      </div>
+      <h1>VOKUS</h1>
+      <p>Visit ODP Fokus &bull; Monitoring Sales Force</p>
+
+      <div class="form-group">
+        <label for="input-id-sf">Masukkan ID SF / Supervisor</label>
+        <input type="text" id="input-id-sf" class="form-control" placeholder="Contoh: SF001 atau SPV01" autocomplete="off">
+      </div>
+
+      <button type="button" id="btn-login" class="btn btn-primary" onclick="handleLogin()">
+        <i class="fa-solid fa-right-to-bracket"></i> MASUK APLIKASI
+      </button>
+
+      <div id="login-inline-error" style="display:none; margin-top:14px; padding:10px; background:#FEF2F2; border:1px solid #FECACA; color:#DC2626; border-radius:10px; font-size:12px; font-weight:600; text-align:left;"></div>
+
+      <div style="margin-top: 20px; font-size: 11px; color: #94A3B8;">
+        Pastikan GPS &amp; Izin Kamera diaktifkan pada perangkat Android Anda.
+      </div>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="app-container">
+    <div class="mobile-topbar">
+      <div style="display:flex; align-items:center; gap:10px; font-weight:800;">
+        <img src="https://drive.google.com/thumbnail?id=GANTI_DENGAN_ID_FILE_DRIVE_ANDA&sz=w128" alt="VOKUS" style="width:28px; height:28px; border-radius:6px; object-fit:cover;">
+        VOKUS
+      </div>
+      <button type="button" class="btn btn-sm btn-primary" onclick="toggleSidebar()">
+        <i class="fa-solid fa-bars"></i> Menu
+      </button>
+    </div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-icon">
+          <img src="https://drive.google.com/thumbnail?id=GANTI_DENGAN_ID_FILE_DRIVE_ANDA&sz=w256" alt="VOKUS">
+        </div>
+        <div>
+          <div style="font-weight:800; font-size:18px;">VOKUS</div>
+          <div style="font-size:11px; color:#94A3B8;">Visit ODP Fokus</div>
+        </div>
+      </div>
+
+      <div class="user-profile-box">
+        <div class="sf-name" id="nav-sf-name">-</div>
+        <div class="sf-meta" id="nav-sf-id">ID: -</div>
+        <div class="sf-meta" id="nav-sf-area"><i class="fa-solid fa-map-pin"></i> -</div>
+      </div>
+
+      <ul class="nav-menu" id="nav-menu-list"></ul>
+
+      <div style="padding: 16px;">
+        <button type="button" class="btn btn-outline" style="color:#fff; border-color:rgba(255,255,255,0.3);" onclick="logout()">
+          <i class="fa-solid fa-power-off"></i> Keluar
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+
+      <!-- DASHBOARD SF -->
+      <section id="view-sf-dashboard" class="section-view">
+        <div class="card-title">
+          <span><i class="fa-solid fa-chart-pie" style="color:var(--tsel-red);"></i> Monitoring Target Kunjungan</span>
+          <span class="badge badge-gray" id="sf-dash-date">-</span>
+        </div>
+
+        <div id="active-visit-alert" class="card" style="display:none; background:#FFFBEB; border:2px solid #F59E0B;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="badge badge-yellow">KUNJUNGAN SEDANG BERLANGSUNG</span>
+              <h3 style="margin-top:6px; font-size:16px;" id="alert-odp-name">-</h3>
+              <p style="font-size:12px; color:var(--text-muted);">Check-in pada: <strong id="alert-checkin-time">-</strong></p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchView('view-sf-visit')">
+              Lanjutkan Aktivitas &amp; Check-out <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card navy">
+            <div class="stat-val" id="stat-total-target">0</div>
+            <div class="stat-label">Target ODP</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-val" id="stat-selesai">0</div>
+            <div class="stat-label">Sudah Dikunjungi</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="stat-belum">0</div>
+            <div class="stat-label">Belum Dikunjungi</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-val" id="stat-sedang">0</div>
+            <div class="stat-label">Sedang Kunjungan</div>
+          </div>
+          <div class="stat-card gray">
+            <div class="stat-val" id="stat-gagal">0</div>
+            <div class="stat-label">Gagal / Bermasalah</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Pencapaian Misi Hari Ini</span>
+            <span style="color:var(--tsel-red); font-weight:800;" id="stat-pct-text">0%</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="stat-progress-bar"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-top:8px;">
+            <span>Misi Selesai: <strong id="stat-pct-selesai">0%</strong></span>
+            <span>Belum Selesai: <strong id="stat-pct-belum">0%</strong></span>
+            <span>Sisa Target: <strong id="stat-sisa">0</strong> ODP</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Daftar Target ODP Anda</span>
+            <button type="button" class="btn btn-sm btn-navy" onclick="refreshSfData()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+          <div id="sf-odp-list"></div>
+        </div>
+      </section>
+
+      <!-- CHECK-IN, AKTIVITAS & CHECK-OUT -->
+      <section id="view-sf-visit" class="section-view">
+        <div id="panel-checkin">
+          <div class="card">
+            <div class="card-title">
+              <span><i class="fa-solid fa-location-dot" style="color:var(--tsel-red);"></i> Check-In Kunjungan ODP</span>
+              <span class="badge badge-red">Radius Maks 20m</span>
+            </div>
+
+            <div class="form-group">
+              <label>Pilih ODP Sesuai Jadwal Kunjungan</label>
+              <select id="select-odp-checkin" class="form-control" onchange="onSelectOdpForCheckin()">
+                <option value="">-- Pilih Titik ODP --</option>
+              </select>
+            </div>
+
+            <div id="selected-odp-info" style="display:none; background:#F8FAFC; padding:12px; border-radius:10px; margin-bottom:14px; font-size:13px;">
+              <div><strong>Nama ODP:</strong> <span id="info-odp-nama">-</span></div>
+              <div><strong>Wilayah:</strong> <span id="info-odp-wilayah">-</span></div>
+              <div><strong>Koordinat Target:</strong> <span id="info-odp-coord">-</span></div>
+              <div><strong>Kapasitas / Port:</strong> <span id="info-odp-port">-</span></div>
+              <div style="margin-top:8px;">
+                <a id="btn-nav-external" href="#" target="_blank" class="btn btn-sm btn-navy">
+                  <i class="fa-solid fa-diamond-turn-right"></i> Navigasi ke ODP (Google Maps)
+                </a>
+              </div>
+            </div>
+
+            <div id="gps-status-box" class="gps-banner">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:13px;"><i class="fa-solid fa-satellite-dish"></i> Status GPS Perangkat</strong>
+                <button type="button" class="btn btn-sm btn-outline" onclick="requestGpsNow()">Perbarui GPS</button>
+              </div>
+              <div id="gps-distance-msg" style="font-size:15px; font-weight:800; margin-top:8px; color:var(--tsel-navy);">
+                Mencari sinyal satelit GPS...
+              </div>
+              <div id="gps-accuracy-msg" style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                Koordinat: - | Akurasi: -
+              </div>
+            </div>
+
+            <button type="button" id="btn-do-checkin" class="btn btn-primary" disabled onclick="executeCheckIn()">
+              <i class="fa-solid fa-check-circle"></i> CHECK-IN SEKARANG
+            </button>
+          </div>
+        </div>
+
+        <div id="panel-active-visit" style="display:none;">
+          <div class="card" style="background:#ECFDF5; border:1.5px solid var(--success);">
+            <div style="color:#065F46; font-weight:800; font-size:14px;">
+              <i class="fa-solid fa-circle-check"></i> CHECK-IN BERHASIL — SILAKAN LAKUKAN AKTIVITAS DAN DOKUMENTASI ODP
+            </div>
+            <div style="font-size:12px; color:#047857; margin-top:4px;">
+              ODP: <strong id="active-odp-label">-</strong> | ID Kunjungan: <span id="active-visit-id">-</span>
+            </div>
+          </div>
+
+          <div class="timer-box">
+            <div style="font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#CBD5E1;">Durasi Kunjungan (Minimal 15 Menit)</div>
+            <div class="timer-digits" id="visit-timer-display">00:00</div>
+            <div id="visit-timer-status" style="font-size:13px; font-weight:600; color:#FBBF24;">
+              Menghitung waktu server...
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>1. Foto Dokumentasi Check-In (Wajib)</span>
+              <span id="badge-foto-checkin" class="badge badge-red">Belum Diambil</span>
+            </div>
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+              Ambil foto kondisi ODP secara langsung menggunakan kamera.
+            </p>
+            <div id="foto-checkin-done-box" style="display:none; color:var(--success); font-weight:700; font-size:13px; margin-bottom:10px;">
+              <i class="fa-solid fa-check-double"></i> Foto Check-in tersimpan di Google Drive.
+            </div>
+            <div id="foto-checkin-action">
+              <button type="button" class="btn btn-navy" onclick="openCameraModal('CHECKIN')">
+                <i class="fa-solid fa-camera"></i> BUKA KAMERA UNTUK FOTO CHECK-IN
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>2. Form Aktivitas &amp; Kondisi ODP</span>
+            </div>
+
+            <div class="form-group">
+              <label>Jenis Aktivitas Kunjungan *</label>
+              <select id="act-jenis" class="form-control">
+                <option value="Validasi Fisik & Port ODP">Validasi Fisik &amp; Port ODP</option>
+                <option value="Canvassing & Akuisisi Pelanggan">Canvassing &amp; Akuisisi Pelanggan</option>
+                <option value="Pengecekan Redaman & Kabel">Pengecekan Redaman &amp; Kabel</option>
+                <option value="Survei Potensi Market ODP">Survei Potensi Market ODP</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Kondisi Fisik ODP *</label>
+              <select id="act-fisik" class="form-control">
+                <option value="Baik / Tertutup Rapat">Baik / Tertutup Rapat</option>
+                <option value="Pintu Rusak / Tidak Terkunci">Pintu Rusak / Tidak Terkunci</option>
+                <option value="Tiang Miring / Kabel Menjuntai">Tiang Miring / Kabel Menjuntai</option>
+                <option value="Kotor / Tertutup Vegetasi">Kotor / Tertutup Vegetasi</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Kondisi Kabel &amp; Perangkat *</label>
+              <select id="act-kabel" class="form-control">
+                <option value="Normal & Rapi">Normal &amp; Rapi</option>
+                <option value="Dropcore Semrawut">Dropcore Semrawut</option>
+                <option value="Splitter Bermasalah">Splitter Bermasalah</option>
+              </select>
+            </div>
+
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-bottom:10px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Occupancy / Kapasitas</label>
+                <input type="text" id="act-occ" class="form-control" placeholder="Misal: 75%">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Port Tersedia</label>
+                <input type="number" id="act-port" class="form-control" placeholder="Misal: 4">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Potensi Pelanggan di Sekitar ODP</label>
+              <input type="text" id="act-potensi" class="form-control" placeholder="Misal: 15 rumah potensial">
+            </div>
+
+            <div class="form-group">
+              <label>Hasil Kunjungan *</label>
+              <select id="act-hasil" class="form-control">
+                <option value="ODP normal">ODP normal</option>
+                <option value="ODP penuh">ODP penuh</option>
+                <option value="ODP membutuhkan maintenance">ODP membutuhkan maintenance</option>
+                <option value="ODP perlu penambahan kapasitas">ODP perlu penambahan kapasitas</option>
+                <option value="ODP tidak ditemukan">ODP tidak ditemukan</option>
+                <option value="ODP tidak dapat diakses">ODP tidak dapat diakses</option>
+                <option value="Terdapat potensi pelanggan">Terdapat potensi pelanggan</option>
+                <option value="Perlu kunjungan ulang">Perlu kunjungan ulang</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Catatan Kendala / Keterangan Tambahan</label>
+              <textarea id="act-catatan" class="form-control" rows="3" placeholder="Wajib diisi jika ODP bermasalah..."></textarea>
+            </div>
+
+            <button type="button" class="btn btn-outline" onclick="saveDraftActivity()">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Laporan Aktivitas
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>3. Foto Check-Out &amp; Selesaikan Kunjungan</span>
+              <span id="badge-foto-checkout" class="badge badge-red">Belum Diambil</span>
+            </div>
+
+            <div id="foto-checkout-done-box" style="display:none; color:var(--success); font-weight:700; font-size:13px; margin-bottom:12px;">
+              <i class="fa-solid fa-check-double"></i> Foto Check-out tersimpan di Google Drive.
+            </div>
+
+            <button type="button" class="btn btn-navy" style="margin-bottom:12px;" onclick="openCameraModal('CHECKOUT')">
+              <i class="fa-solid fa-camera"></i> AMBIL FOTO CHECK-OUT
+            </button>
+
+            <div id="checkout-gps-warning" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+              Pastikan Anda tetap berada dalam radius &le; 20m dari ODP dan durasi &ge; 15 menit.
+            </div>
+
+            <button type="button" id="btn-do-checkout" class="btn btn-success" disabled onclick="executeCheckOut()">
+              <i class="fa-solid fa-flag-checkered"></i> CHECK-OUT &amp; SELESAIKAN KUNJUNGAN
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PETA ODP (LEAFLET + OPENSTREETMAP) -->
+      <section id="view-sf-map" class="section-view">
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-map-location-dot" style="color:var(--tsel-red);"></i> Peta &amp; Navigasi Titik ODP (OSM)</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="centerMapToUser()"><i class="fa-solid fa-crosshairs"></i> Posisi Saya</button>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:11px; margin-bottom:10px;">
+            <span><i class="fa-solid fa-circle" style="color:#EF4444;"></i> Belum Dikunjungi</span>
+            <span><i class="fa-solid fa-circle" style="color:#F59E0B;"></i> Sedang Kunjungan</span>
+            <span><i class="fa-solid fa-circle" style="color:#10B981;"></i> Selesai</span>
+            <span><i class="fa-solid fa-circle" style="color:#64748B;"></i> Bermasalah</span>
+            <span><i class="fa-solid fa-circle" style="color:#2563EB;"></i> Posisi SF</span>
+          </div>
+
+          <div id="map"></div>
+
+          <div id="map-selected-panel" style="margin-top:14px; padding:12px; background:#F8FAFC; border-radius:12px; display:none;">
+            <div style="font-weight:800; font-size:14px;" id="map-odp-title">-</div>
+            <div style="font-size:12px; color:var(--text-muted); margin:4px 0;" id="map-odp-desc">-</div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <a id="map-gmaps-link" href="#" target="_blank" class="btn btn-sm btn-primary">
+                <i class="fa-solid fa-location-arrow"></i> Navigasi ke ODP
+              </a>
+              <button type="button" class="btn btn-sm btn-navy" onclick="goToCheckinFromMap()">
+                Check-in ODP Ini
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Daftar Target ODP &amp; Jarak Aktual</span></div>
+          <div id="map-odp-list"></div>
+        </div>
+      </section>
+
+      <!-- INSIGHT MARKET -->
+      <section id="view-insight-market" class="section-view">
+        <div class="card" id="form-insight-card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-lightbulb" style="color:var(--tsel-red);"></i> Input Insight Market Wilayah ODP</span>
+          </div>
+
+          <div class="form-group">
+            <label>Pilih Titik ODP *</label>
+            <select id="ins-odp" class="form-control"></select>
+          </div>
+
+          <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="form-group">
+              <label>Jumlah Rumah Sekitar ODP *</label>
+              <input type="number" id="ins-rumah" class="form-control" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label>Rumah Belum IndiHome *</label>
+              <input type="number" id="ins-belum" class="form-control" placeholder="0">
+            </div>
+          </div>
+
+          <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="form-group">
+              <label>Calon Pelanggan Potensial</label>
+              <input type="number" id="ins-potensi" class="form-control" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label>Jumlah Prospek Ditemukan *</label>
+              <input type="number" id="ins-prospek" class="form-control" placeholder="0">
+            </div>
+          </div>
+
+          <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="form-group">
+              <label>Nama Kompetitor Ditemukan</label>
+              <input type="text" id="ins-komp-nama" class="form-control" placeholder="Misal: MyRepublic / Biznet">
+            </div>
+            <div class="form-group">
+              <label>Jml Pelanggan Kompetitor</label>
+              <input type="number" id="ins-komp-jml" class="form-control" placeholder="0">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Harga Paket Kompetitor</label>
+            <input type="text" id="ins-komp-harga" class="form-control" placeholder="Misal: Rp 250.000 / 30 Mbps">
+          </div>
+
+          <div class="form-group">
+            <label>Area Belum Terjangkau Jaringan</label>
+            <input type="text" id="ins-area-blank" class="form-control" placeholder="Misal: RT 04 RW 02 blok belakang">
+          </div>
+
+          <div class="form-group">
+            <label>Minat Masyarakat Terhadap Internet</label>
+            <select id="ins-minat" class="form-control">
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Kendala Pemasaran di Wilayah</label>
+            <input type="text" id="ins-kendala" class="form-control" placeholder="Misal: Harga kompetitor lebih murah">
+          </div>
+
+          <div class="form-group">
+            <label>Peluang Penjualan di Sekitar ODP</label>
+            <input type="text" id="ins-peluang" class="form-control" placeholder="Misal: Banyak kos-kosan dan WFH">
+          </div>
+
+          <div class="form-group">
+            <label>Rekomendasi Tindak Lanjut</label>
+            <textarea id="ins-rekomendasi" class="form-control" rows="2" placeholder="Kosongkan untuk generate rekomendasi otomatis..."></textarea>
+          </div>
+
+          <button type="button" class="btn btn-primary" onclick="submitInsightMarket()">
+            <i class="fa-solid fa-paper-plane"></i> SIMPAN &amp; GENERATE INSIGHT MARKET
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Ringkasan Insight Market Wilayah</span></div>
+          <div id="insight-list-container"></div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD SUPERVISOR -->
+      <section id="view-spv-dashboard" class="section-view">
+        <div class="card">
+          <div class="card-title">
+            <span><i class="fa-solid fa-user-shield" style="color:var(--tsel-red);"></i> Dashboard Monitoring Supervisor</span>
+            <button type="button" class="btn btn-sm btn-primary" onclick="loadSupervisorData()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+
+          <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+            <div class="form-group" style="margin:0;">
+              <label>Tanggal</label>
+              <input type="date" id="spv-filter-date" class="form-control" onchange="loadSupervisorData()">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Filter SF</label>
+              <select id="spv-filter-sf" class="form-control" onchange="loadSupervisorData()">
+                <option value="ALL">Semua SF</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Status Kunjungan</label>
+              <select id="spv-filter-status" class="form-control" onchange="loadSupervisorData()">
+                <option value="ALL">Semua Status</option>
+                <option value="SEDANG_KUNJUNGAN">Sedang Kunjungan</option>
+                <option value="SELESAI">Selesai</option>
+                <option value="BERMASALAH">Bermasalah / Tidak Valid</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card navy">
+            <div class="stat-val" id="spv-sf-aktif">0</div>
+            <div class="stat-label">SF Aktif</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="spv-target-odp">0</div>
+            <div class="stat-label">Total Target ODP</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-val" id="spv-odp-selesai">0</div>
+            <div class="stat-label">ODP Selesai</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-val" id="spv-sf-sedang">0</div>
+            <div class="stat-label">SF Sedang Visit</div>
+          </div>
+          <div class="stat-card gray">
+            <div class="stat-val" id="spv-sf-belum">0</div>
+            <div class="stat-label">SF Belum Check-in</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="spv-tidak-valid">0</div>
+            <div class="stat-label">Visit Bermasalah</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Ranking Pencapaian Sales Force</span></div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>ID &amp; Nama SF</th>
+                  <th>Wilayah</th>
+                  <th>Status Saat Ini</th>
+                  <th>Target</th>
+                  <th>Selesai</th>
+                  <th>Pencapaian</th>
+                </tr>
+              </thead>
+              <tbody id="spv-ranking-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Log Detail Kunjungan &amp; Validasi GPS</span></div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>SF</th>
+                  <th>ODP</th>
+                  <th>Jarak In/Out</th>
+                  <th>Durasi</th>
+                  <th>Hasil &amp; Catatan</th>
+                  <th>Dokumentasi</th>
+                </tr>
+              </thead>
+              <tbody id="spv-visits-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL KAMERA -->
+  <div id="camera-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:9500; padding:16px; flex-direction:column; justify-content:center; align-items:center;">
+    <div style="width:100%; max-width:480px; background:#1E293B; border-radius:16px; padding:16px; color:#fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong id="camera-modal-title">Ambil Foto Kamera</strong>
+        <button type="button" class="btn btn-sm btn-primary" onclick="closeCameraModal()">Tutup</button>
+      </div>
+
+      <div class="camera-box">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <img id="camera-preview" style="display:none;" alt="Preview Foto" />
+        <canvas id="camera-canvas" style="display:none;"></canvas>
+      </div>
+
+      <input type="file" id="native-camera-input" accept="image/*" capture="environment" style="display:none;" onchange="handleNativeCameraFile(event)">
+
+      <div id="camera-controls-capture" style="display:flex; gap:10px; flex-direction:column;">
+        <button type="button" id="btn-live-snap" class="btn btn-primary" onclick="capturePhoto()">
+          <i class="fa-solid fa-camera"></i> JEPRET FOTO
+        </button>
+        <button type="button" class="btn btn-navy" onclick="triggerNativeCamera()">
+          <i class="fa-solid fa-mobile-screen-button"></i> BUKA KAMERA HP LANGSUNG
+        </button>
+      </div>
+
+      <div id="camera-controls-confirm" style="display:none; gap:10px;">
+        <button type="button" class="btn btn-outline" style="color:#fff; border-color:#fff;" onclick="retakePhoto()">
+          <i class="fa-solid fa-rotate-left"></i> Ulangi
+        </button>
+        <button type="button" class="btn btn-success" onclick="uploadCapturedPhoto()">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Kirim Foto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    // =========================================================================
+    // KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT ANDA (.../exec)
+    // =========================================================================
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyQmG_jHvH8PifbWr1ZVZC88FBRwikiKFVi4vsbo25tNlI6dwQovZe2Zpjh4qmxjHzfwQ/exec";
+
+    const dataset = document.body.dataset || {};
+    const MAX_RADIUS = parseInt(dataset.maxRadius, 10) || 20;
+    const MIN_DURATION_SEC = (parseInt(dataset.minDuration, 10) || 15) * 60;
+    const MAX_ACCURACY = parseInt(dataset.maxAccuracy, 10) || 35;
+
+    let currentUser = null;
+    let sfData = null;
+    let selectedCheckinOdp = null;
+    let selectedMapOdp = null;
+    let userPos = { lat: null, lng: null, accuracy: null };
+    let gpsWatchId = null;
+    let timerHandle = null;
+    let elapsedSec = 0;
+    let mediaStream = null;
+    let photoMode = null;
+    let capturedPhotoData = null;
+
+    let leafletMap = null;
+    let leafletMarkers = [];
+    let leafletRadiusCircles = [];
+    let leafletUserMarker = null;
+    let leafletRouteLine = null;
+    let toastTimer = null;
+
+    /**
+     * Helper universal pemanggil backend Google Apps Script (baik via google.script.run maupun fetch POST API)
+     */
+    function callGasApi(action, payload, onSuccess, onFailure) {
+      if (typeof google !== "undefined" && google.script && google.script.run) {
+        const runner = google.script.run
+          .withSuccessHandler(onSuccess)
+          .withFailureHandler(onFailure || function(err) {
+            hideLoading();
+            showNotify("Error: " + (err && err.message ? err.message : err), "error");
+          });
+
+        if (action === "loginUser") runner.loginUser(payload.id_sf);
+        else if (action === "getSfDashboardData") runner.getSfDashboardData(payload.id_sf, payload.filterDate || null);
+        else if (action === "getInsightSummary") runner.getInsightSummary(payload.role, payload.id_sf);
+        else runner[action](payload);
+        return;
+      }
+
+      if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf("GANTI_DENGAN_DEPLOYMENT_ID_ANDA") !== -1) {
+        hideLoading();
+        const msg = "Konfigurasi GAS_WEBAPP_URL di index.html belum diisi URL Web App (.../exec).";
+        if (onFailure) onFailure(new Error(msg));
+        else showNotify(msg, "error");
+        return;
+      }
+
+      fetch(GAS_WEBAPP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: action, payload: payload || {} })
+      })
+        .then(function(res) { return res.json(); })
+        .then(function(data) { onSuccess(data); })
+        .catch(function(err) {
+          if (onFailure) onFailure(err);
+          else {
+            hideLoading();
+            showNotify("Gagal terhubung ke server: " + err.message, "error");
+          }
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      const loginInput = document.getElementById("input-id-sf");
+      if (loginInput) {
+        loginInput.addEventListener("keydown", function(e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleLogin();
+          }
+        });
+      }
+    });
+
+    function showNotify(message, type) {
+      const box = document.getElementById("toast-box");
+      const icon = document.getElementById("toast-icon");
+      const msgEl = document.getElementById("toast-message");
+      const container = document.getElementById("toast-container");
+
+      box.className = "toast-box " + (type || "error");
+      icon.className = type === "success" ? "fa-solid fa-circle-check" : "fa-solid fa-triangle-exclamation";
+      msgEl.textContent = message;
+      container.style.display = "block";
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(closeToast, 5000);
+    }
+
+    function closeToast() { document.getElementById("toast-container").style.display = "none"; }
+    function showLoading(text) {
+      document.getElementById("loading-text").textContent = text || "Memproses data...";
+      document.getElementById("loading-overlay").style.display = "flex";
+    }
+    function hideLoading() { document.getElementById("loading-overlay").style.display = "none"; }
+    function toggleSidebar() { document.getElementById("sidebar").classList.toggle("open"); }
+
+    function switchView(viewId) {
+      document.querySelectorAll(".section-view").forEach(function(sec) { sec.classList.remove("active"); });
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll(".nav-item").forEach(function(item) {
+        item.classList.toggle("active", item.getAttribute("data-view") === viewId);
+      });
+      document.getElementById("sidebar").classList.remove("open");
+
+      if (viewId === "view-sf-map") setTimeout(renderMapView, 150);
+      else if (viewId === "view-insight-market") loadInsightList();
+      else if (viewId === "view-sf-visit") requestGpsNow();
+    }
+
+    function handleLogin() {
+      const input = document.getElementById("input-id-sf");
+      const errBox = document.getElementById("login-inline-error");
+      const idSf = input.value.trim();
+
+      errBox.style.display = "none";
+      if (!idSf) {
+        errBox.textContent = "Masukkan ID SF atau ID Supervisor.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      showLoading("Memverifikasi akun...");
+      callGasApi("loginUser", { id_sf: idSf }, function(res) {
+        hideLoading();
+        if (res && res.success) {
+          currentUser = res.user;
+          enterWorkspace();
+        } else {
+          const msg = (res && res.message) ? res.message : "Login gagal.";
+          errBox.textContent = msg;
+          errBox.style.display = "block";
+          showNotify(msg, "error");
+        }
+      }, function(err) {
+        hideLoading();
+        const msg = "Error server: " + (err && err.message ? err.message : err);
+        errBox.textContent = msg;
+        errBox.style.display = "block";
+        showNotify(msg, "error");
+      });
+    }
+
+    function enterWorkspace() {
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("app-container").style.display = "block";
+
+      document.getElementById("nav-sf-name").textContent = currentUser.nama_sf;
+      document.getElementById("nav-sf-id").textContent = "ID: " + currentUser.id_sf + " (" + currentUser.role + ")";
+      document.getElementById("nav-sf-area").innerHTML = '<i class="fa-solid fa-map-pin"></i> ' + currentUser.desa + ", " + currentUser.kecamatan;
+
+      const menu = document.getElementById("nav-menu-list");
+      if (currentUser.role === "SUPERVISOR") {
+        menu.innerHTML =
+          '<li class="nav-item active" data-view="view-spv-dashboard" onclick="switchView(\'view-spv-dashboard\')">' +
+            '<i class="fa-solid fa-chart-line"></i> Dashboard Supervisor' +
+          '</li>' +
+          '<li class="nav-item" data-view="view-insight-market" onclick="switchView(\'view-insight-market\')">' +
+            '<i class="fa-solid fa-lightbulb"></i> Insight Market Wilayah' +
+          '</li>';
+        document.getElementById("form-insight-card").style.display = "none";
+        document.getElementById("spv-filter-date").value = new Date().toISOString().split("T")[0];
+        switchView("view-spv-dashboard");
+        loadSupervisorData();
+      } else {
+        menu.innerHTML =
+          '<li class="nav-item active" data-view="view-sf-dashboard" onclick="switchView(\'view-sf-dashboard\')">' +
+            '<i class="fa-solid fa-gauge-high"></i> Monitoring Target' +
+          '</li>' +
+          '<li class="nav-item" data-view="view-sf-visit" onclick="switchView(\'view-sf-visit\')">' +
+            '<i class="fa-solid fa-location-crosshairs"></i> Check-In &amp; Kunjungan' +
+          '</li>' +
+          '<li class="nav-item" data-view="view-sf-map" onclick="switchView(\'view-sf-map\')">' +
+            '<i class="fa-solid fa-map-location-dot"></i> Peta &amp; Navigasi ODP' +
+          '</li>' +
+          '<li class="nav-item" data-view="view-insight-market" onclick="switchView(\'view-insight-market\')">' +
+            '<i class="fa-solid fa-lightbulb"></i> Insight Market' +
+          '</li>';
+        document.getElementById("form-insight-card").style.display = "block";
+        watchGpsPosition();
+        switchView("view-sf-dashboard");
+        refreshSfData();
+      }
+    }
+
+    function logout() {
+      if (timerHandle) clearInterval(timerHandle);
+      if (gpsWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatchId);
+      currentUser = null;
+      sfData = null;
+      document.getElementById("app-container").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+      document.getElementById("input-id-sf").value = "";
+    }
+
+    function refreshSfData() {
+      if (!currentUser) return;
+      showLoading("Memuat target ODP...");
+      callGasApi("getSfDashboardData", { id_sf: currentUser.id_sf, filterDate: null }, function(res) {
+        hideLoading();
+        if (res && res.success) {
+          sfData = res;
+          renderSfDashboard();
+          if (document.getElementById("view-sf-map").classList.contains("active")) renderMapView();
+        } else {
+          showNotify((res && res.message) ? res.message : "Gagal memuat data.", "error");
+        }
+      });
+    }
+
+    function renderSfDashboard() {
+      document.getElementById("sf-dash-date").textContent = sfData.date;
+      document.getElementById("stat-total-target").textContent = sfData.stats.totalTarget;
+      document.getElementById("stat-selesai").textContent = sfData.stats.totalSelesai;
+      document.getElementById("stat-belum").textContent = sfData.stats.totalBelum;
+      document.getElementById("stat-sedang").textContent = sfData.stats.totalSedang;
+      document.getElementById("stat-gagal").textContent = sfData.stats.totalGagal;
+
+      document.getElementById("stat-pct-text").textContent = sfData.stats.pctSelesai + "%";
+      document.getElementById("stat-progress-bar").style.width = sfData.stats.pctSelesai + "%";
+      document.getElementById("stat-pct-selesai").textContent = sfData.stats.pctSelesai + "%";
+      document.getElementById("stat-pct-belum").textContent = sfData.stats.pctBelum + "%";
+      document.getElementById("stat-sisa").textContent = sfData.stats.sisaTarget;
+
+      const listEl = document.getElementById("sf-odp-list");
+      const selCheckin = document.getElementById("select-odp-checkin");
+      const selInsight = document.getElementById("ins-odp");
+
+      selCheckin.innerHTML = '<option value="">-- Pilih Titik ODP --</option>';
+      selInsight.innerHTML = '<option value="">-- Pilih Titik ODP --</option>';
+
+      if (!sfData.targets || sfData.targets.length === 0) {
+        listEl.innerHTML = '<p style="font-size:13px; color:var(--text-muted); text-align:center; padding:16px;">Belum ada jadwal ODP untuk hari ini.</p>';
+      } else {
+        let html = "";
+        sfData.targets.forEach(function(odp) {
+          let badgeCls = "badge-red";
+          let label = "Belum Dikunjungi";
+          if (odp.status_misi === "SELESAI") { badgeCls = "badge-green"; label = "Selesai"; }
+          else if (odp.status_misi === "SEDANG_KUNJUNGAN") { badgeCls = "badge-yellow"; label = "Sedang Kunjungan"; }
+          else if (odp.status_misi === "GAGAL" || odp.status_misi === "BERMASALAH") { badgeCls = "badge-gray"; label = "Bermasalah"; }
+
+          const btn = odp.status_misi === "BELUM_DIKUNJUNGI"
+            ? '<button type="button" class="btn btn-sm btn-primary" onclick="selectOdpForVisit(\'' + odp.id_odp + '\')">Visit</button>'
+            : '';
+
+          html +=
+            '<div style="border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+              '<div>' +
+                '<div style="font-weight:800; font-size:14px; color:var(--tsel-navy);">' + odp.nama_odp + ' <span style="font-weight:500; font-size:12px; color:var(--text-muted);">(' + odp.id_odp + ')</span></div>' +
+                '<div style="font-size:12px; color:var(--text-muted); margin-top:2px;"><i class="fa-solid fa-location-dot"></i> ' + odp.desa + ", " + odp.kecamatan + " &bull; Port Tersedia: <strong>" + odp.port_tersedia + "/" + odp.total_port + "</strong></div>" +
+              '</div>' +
+              '<div style="display:flex; align-items:center; gap:8px;">' +
+                '<span class="badge ' + badgeCls + '">' + label + '</span>' +
+                btn +
+              '</div>' +
+            '</div>';
+
+          if (odp.status_misi === "BELUM_DIKUNJUNGI") {
+            selCheckin.innerHTML += '<option value="' + odp.id_odp + '">' + odp.nama_odp + " - " + odp.desa + "</option>";
+          }
+          selInsight.innerHTML += '<option value="' + odp.id_odp + '">' + odp.nama_odp + " (" + odp.desa + ")</option>";
+        });
+        listEl.innerHTML = html;
+      }
+
+      if (sfData.activeVisit) {
+        document.getElementById("active-visit-alert").style.display = "block";
+        document.getElementById("alert-odp-name").textContent = sfData.activeVisit.nama_odp + " (" + sfData.activeVisit.id_odp + ")";
+        document.getElementById("alert-checkin-time").textContent = sfData.activeVisit.waktu_checkin;
+        bindActiveVisit(sfData.activeVisit);
+      } else {
+        document.getElementById("active-visit-alert").style.display = "none";
+        document.getElementById("panel-checkin").style.display = "block";
+        document.getElementById("panel-active-visit").style.display = "none";
+        if (timerHandle) clearInterval(timerHandle);
+      }
+    }
+
+    function selectOdpForVisit(idOdp) {
+      switchView("view-sf-visit");
+      document.getElementById("select-odp-checkin").value = idOdp;
+      onSelectOdpForCheckin();
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const r = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function watchGpsPosition() {
+      if (!navigator.geolocation) return;
+      gpsWatchId = navigator.geolocation.watchPosition(
+        function(pos) {
+          userPos.lat = pos.coords.latitude;
+          userPos.lng = pos.coords.longitude;
+          userPos.accuracy = pos.coords.accuracy;
+          refreshGpsBanner();
+          updateMapUserAndRoute();
+        },
+        function() { document.getElementById("gps-distance-msg").textContent = "GPS Tidak Aktif / Izin Ditolak"; },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    }
+
+    function requestGpsNow() {
+      if (!navigator.geolocation) return;
+      document.getElementById("gps-distance-msg").textContent = "Memperbarui sinyal GPS...";
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          userPos.lat = pos.coords.latitude;
+          userPos.lng = pos.coords.longitude;
+          userPos.accuracy = pos.coords.accuracy;
+          refreshGpsBanner();
+          updateMapUserAndRoute();
+        },
+        function(err) { showNotify("Gagal mengambil GPS: " + err.message, "error"); },
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+
+    function onSelectOdpForCheckin() {
+      const idOdp = document.getElementById("select-odp-checkin").value;
+      const box = document.getElementById("selected-odp-info");
+      if (!idOdp || !sfData) {
+        selectedCheckinOdp = null;
+        box.style.display = "none";
+        refreshGpsBanner();
+        return;
+      }
+
+      selectedCheckinOdp = sfData.targets.find(function(t) { return t.id_odp === idOdp; }) || null;
+      if (selectedCheckinOdp) {
+        box.style.display = "block";
+        document.getElementById("info-odp-nama").textContent = selectedCheckinOdp.nama_odp + " (" + selectedCheckinOdp.id_odp + ")";
+        document.getElementById("info-odp-wilayah").textContent = selectedCheckinOdp.desa + ", Kec. " + selectedCheckinOdp.kecamatan;
+        document.getElementById("info-odp-coord").textContent = selectedCheckinOdp.lat + ", " + selectedCheckinOdp.lng;
+        document.getElementById("info-odp-port").textContent = "OCC " + selectedCheckinOdp.occ_2 + " | Tersedia " + selectedCheckinOdp.port_tersedia + "/" + selectedCheckinOdp.total_port;
+        document.getElementById("btn-nav-external").href = "https://www.google.com/maps/dir/?api=1&destination=" + selectedCheckinOdp.lat + "," + selectedCheckinOdp.lng;
+      }
+      refreshGpsBanner();
+    }
+
+    function refreshGpsBanner() {
+      const banner = document.getElementById("gps-status-box");
+      const distMsg = document.getElementById("gps-distance-msg");
+      const accMsg = document.getElementById("gps-accuracy-msg");
+      const btnIn = document.getElementById("btn-do-checkin");
+
+      if (!userPos.lat || !userPos.lng) {
+        banner.className = "gps-banner";
+        distMsg.textContent = "Menunggu koordinat GPS...";
+        btnIn.disabled = true;
+        return;
+      }
+
+      const acc = Math.round(userPos.accuracy || 0);
+      accMsg.textContent = "Koordinat: " + userPos.lat.toFixed(6) + ", " + userPos.lng.toFixed(6) + " | Akurasi: ±" + acc + "m";
+
+      if (selectedCheckinOdp) {
+        const dist = haversineMeters(userPos.lat, userPos.lng, selectedCheckinOdp.lat, selectedCheckinOdp.lng);
+        const rounded = Math.round(dist * 10) / 10;
+        const accOk = !acc || acc <= MAX_ACCURACY;
+
+        if (dist <= MAX_RADIUS && accOk) {
+          banner.className = "gps-banner valid";
+          distMsg.style.color = "#059669";
+          distMsg.textContent = "Jarak Anda " + rounded + " meter dari ODP (Valid ≤ " + MAX_RADIUS + "m)";
+          btnIn.disabled = false;
+        } else {
+          banner.className = "gps-banner invalid";
+          distMsg.style.color = "#DC2626";
+          distMsg.textContent = !accOk
+            ? "Akurasi GPS ±" + acc + "m (Tunggu ≤ " + MAX_ACCURACY + "m)"
+            : "Jarak Anda " + rounded + " meter dari ODP (Maks " + MAX_RADIUS + "m)";
+          btnIn.disabled = true;
+        }
+      } else {
+        banner.className = "gps-banner";
+        distMsg.style.color = "var(--tsel-navy)";
+        distMsg.textContent = "GPS Aktif. Pilih ODP target untuk cek jarak.";
+        btnIn.disabled = true;
+      }
+
+      checkCheckoutState();
+    }
+
+    function executeCheckIn() {
+      if (!selectedCheckinOdp || !userPos.lat) return;
+      showLoading("Memvalidasi Check-In...");
+      callGasApi("processCheckIn", {
+        id_sf: currentUser.id_sf,
+        nama_sf: currentUser.nama_sf,
+        id_odp: selectedCheckinOdp.id_odp,
+        lat_sf: userPos.lat,
+        lng_sf: userPos.lng,
+        accuracy: userPos.accuracy
+      }, function(res) {
+        hideLoading();
+        if (res && res.success) {
+          showNotify(res.message, "success");
+          refreshSfData();
+        } else {
+          showNotify((res && res.message) ? res.message : "Check-in gagal.", "error");
+        }
+      });
+    }
+
+    function bindActiveVisit(visit) {
+      document.getElementById("panel-checkin").style.display = "none";
+      document.getElementById("panel-active-visit").style.display = "block";
+
+      document.getElementById("active-odp-label").textContent = visit.nama_odp + " (" + visit.id_odp + ")";
+      document.getElementById("active-visit-id").textContent = visit.id_kunjungan;
+
+      const hasIn = Boolean(visit.foto_checkin);
+      document.getElementById("badge-foto-checkin").className = hasIn ? "badge badge-green" : "badge badge-red";
+      document.getElementById("badge-foto-checkin").textContent = hasIn ? "Sudah Diambil" : "Belum Diambil";
+      document.getElementById("foto-checkin-done-box").style.display = hasIn ? "block" : "none";
+      document.getElementById("foto-checkin-action").style.display = hasIn ? "none" : "block";
+
+      const hasOut = Boolean(visit.foto_checkout);
+      document.getElementById("badge-foto-checkout").className = hasOut ? "badge badge-green" : "badge badge-red";
+      document.getElementById("badge-foto-checkout").textContent = hasOut ? "Sudah Diambil" : "Belum Diambil";
+      document.getElementById("foto-checkout-done-box").style.display = hasOut ? "block" : "none";
+
+      if (visit.aktivitas) document.getElementById("act-jenis").value = visit.aktivitas;
+      if (visit.hasil_kunjungan) document.getElementById("act-hasil").value = visit.hasil_kunjungan;
+      if (visit.catatan) document.getElementById("act-catatan").value = visit.catatan;
+
+      elapsedSec = visit.elapsed_seconds || 0;
+      if (timerHandle) clearInterval(timerHandle);
+      tickTimer();
+      timerHandle = setInterval(function() {
+        elapsedSec++;
+        tickTimer();
+      }, 1000);
+    }
+
+    function tickTimer() {
+      const m = Math.floor(elapsedSec / 60);
+      const s = elapsedSec % 60;
+      document.getElementById("visit-timer-display").textContent =
+        String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+
+      const statusEl = document.getElementById("visit-timer-status");
+      if (elapsedSec < MIN_DURATION_SEC) {
+        const rem = MIN_DURATION_SEC - elapsedSec;
+        const rm = Math.floor(rem / 60);
+        const rs = rem % 60;
+        statusEl.style.color = "#FBBF24";
+        statusEl.textContent = "Waktu kunjungan tersisa " + String(rm).padStart(2, "0") + ":" + String(rs).padStart(2, "0") + " menit";
+      } else {
+        statusEl.style.color = "#34D399";
+        statusEl.textContent = "Durasi minimal 15 menit tercapai";
+      }
+      checkCheckoutState();
+    }
+
+    function checkCheckoutState() {
+      const btnOut = document.getElementById("btn-do-checkout");
+      const warn = document.getElementById("checkout-gps-warning");
+      if (!sfData || !sfData.activeVisit) return;
+
+      const visit = sfData.activeVisit;
+      const odp = visit.odp_detail;
+      const hasIn = Boolean(visit.foto_checkin);
+      const hasOut = document.getElementById("badge-foto-checkout").textContent === "Sudah Diambil";
+      const timeOk = elapsedSec >= MIN_DURATION_SEC;
+
+      let distOk = false;
+      let distLabel = "Mengecek jarak...";
+      if (odp && userPos.lat) {
+        const d = haversineMeters(userPos.lat, userPos.lng, odp.lat, odp.lng);
+        const rnd = Math.round(d * 10) / 10;
+        distOk = d <= MAX_RADIUS;
+        distLabel = "Jarak: " + rnd + "m (Maks " + MAX_RADIUS + "m)";
+      }
+
+      warn.textContent = distLabel + " | Foto In: " + (hasIn ? "OK" : "Belum") + " | Foto Out: " + (hasOut ? "OK" : "Belum");
+      btnOut.disabled = !(timeOk && distOk && hasIn && hasOut);
+    }
+
+    function collectActivityForm() {
+      const fisik = document.getElementById("act-fisik").value;
+      const kabel = document.getElementById("act-kabel").value;
+      const occ = document.getElementById("act-occ").value;
+      const port = document.getElementById("act-port").value;
+      const potensi = document.getElementById("act-potensi").value;
+      const cat = document.getElementById("act-catatan").value;
+
+      return {
+        aktivitas: document.getElementById("act-jenis").value,
+        hasil_kunjungan: document.getElementById("act-hasil").value,
+        catatan: "Fisik: " + fisik + " | Kabel: " + kabel + " | OCC: " + (occ || "-") + " | Port: " + (port || "-") + " | Potensi: " + (potensi || "-") + " | Catatan: " + cat
+      };
+    }
+
+    function saveDraftActivity() {
+      if (!sfData || !sfData.activeVisit) return;
+      const form = collectActivityForm();
+      showLoading("Menyimpan aktivitas...");
+
+      let isDone = false;
+      const slowGuard = setTimeout(function() {
+        if (!isDone) showNotify("Koneksi ke server agak lambat, harap tunggu sebentar...", "error");
+      }, 12000);
+
+      callGasApi("saveVisitActivity", {
+        id_kunjungan: sfData.activeVisit.id_kunjungan,
+        id_sf: currentUser.id_sf,
+        aktivitas: form.aktivitas,
+        hasil_kunjungan: form.hasil_kunjungan,
+        catatan: form.catatan
+      }, function(res) {
+        isDone = true;
+        clearTimeout(slowGuard);
+        hideLoading();
+        if (res && res.success) {
+          sfData.activeVisit.aktivitas = form.aktivitas;
+          sfData.activeVisit.hasil_kunjungan = form.hasil_kunjungan;
+          sfData.activeVisit.catatan = form.catatan;
+        }
+        showNotify((res && res.message) || "Selesai", (res && res.success) ? "success" : "error");
+      }, function(err) {
+        isDone = true;
+        clearTimeout(slowGuard);
+        hideLoading();
+        showNotify("Error: " + (err && err.message ? err.message : err), "error");
+      });
+    }
+
+    function executeCheckOut() {
+      if (!sfData || !sfData.activeVisit) return;
+      const form = collectActivityForm();
+      showLoading("Memproses Check-Out...");
+      callGasApi("processCheckOut", {
+        id_kunjungan: sfData.activeVisit.id_kunjungan,
+        id_sf: currentUser.id_sf,
+        lat_sf: userPos.lat,
+        lng_sf: userPos.lng,
+        aktivitas: form.aktivitas,
+        hasil_kunjungan: form.hasil_kunjungan,
+        catatan: form.catatan
+      }, function(res) {
+        hideLoading();
+        if (res && res.success) {
+          showNotify(res.message, "success");
+          refreshSfData();
+          switchView("view-sf-dashboard");
+        } else {
+          showNotify((res && res.message) ? res.message : "Check-out gagal.", "error");
+        }
+      });
+    }
+
+    function startCameraStream(constraints) { return navigator.mediaDevices.getUserMedia(constraints); }
+
+    function triggerNativeCamera() {
+      const fileInput = document.getElementById("native-camera-input");
+      if (fileInput) {
+        fileInput.value = "";
+        fileInput.click();
+      }
+    }
+
+    function applyWatermarkToCanvas(sourceImg, width, height) {
+      const canvas = document.getElementById("camera-canvas");
+      const preview = document.getElementById("camera-preview");
+      const video = document.getElementById("camera-video");
+
+      const maxDim = 1280;
+      let targetW = width;
+      let targetH = height;
+      if (targetW > maxDim || targetH > maxDim) {
+        if (targetW > targetH) {
+          targetH = Math.round((targetH * maxDim) / targetW);
+          targetW = maxDim;
+        } else {
+          targetW = Math.round((targetW * maxDim) / targetH);
+          targetH = maxDim;
+        }
+      }
+
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(sourceImg, 0, 0, targetW, targetH);
+
+      const visit = sfData ? sfData.activeVisit : null;
+      const nowTxt = new Date().toLocaleString("id-ID");
+      const gpsTxt = userPos.lat ? (userPos.lat.toFixed(6) + ", " + userPos.lng.toFixed(6)) : "GPS N/A";
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+      ctx.fillRect(0, canvas.height - 82, canvas.width, 82);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText("VOKUS | " + photoMode + " | " + currentUser.id_sf, 14, canvas.height - 54);
+      ctx.font = "14px sans-serif";
+      ctx.fillText("ODP: " + (visit ? visit.id_odp : "-") + " | " + nowTxt, 14, canvas.height - 32);
+      ctx.fillText("GPS: " + gpsTxt, 14, canvas.height - 12);
+
+      capturedPhotoData = canvas.toDataURL("image/jpeg", 0.8);
+      preview.src = capturedPhotoData;
+      video.style.display = "none";
+      preview.style.display = "block";
+      document.getElementById("camera-controls-capture").style.display = "none";
+      document.getElementById("camera-controls-confirm").style.display = "flex";
+    }
+
+    function handleNativeCameraFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(function(t) { t.stop(); });
+        mediaStream = null;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() { applyWatermarkToCanvas(img, img.width, img.height); };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openCameraModal(mode) {
+      photoMode = mode;
+      capturedPhotoData = null;
+      document.getElementById("camera-modal-title").textContent =
+        mode === "CHECKIN" ? "Foto Wajib Check-In" : "Foto Wajib Check-Out";
+
+      const videoEl = document.getElementById("camera-video");
+      videoEl.style.display = "block";
+      document.getElementById("camera-preview").style.display = "none";
+      document.getElementById("camera-controls-capture").style.display = "flex";
+      document.getElementById("camera-controls-confirm").style.display = "none";
+      document.getElementById("btn-live-snap").style.display = "inline-flex";
+      document.getElementById("camera-modal").style.display = "flex";
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("btn-live-snap").style.display = "none";
+        triggerNativeCamera();
+        return;
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(function(t) { t.stop(); });
+        mediaStream = null;
+      }
+
+      startCameraStream({ video: { facingMode: "environment" }, audio: false })
+        .catch(function() { return startCameraStream({ video: true, audio: false }); })
+        .then(function(stream) {
+          mediaStream = stream;
+          videoEl.srcObject = stream;
+          return videoEl.play();
+        })
+        .catch(function() {
+          videoEl.style.display = "none";
+          document.getElementById("btn-live-snap").style.display = "none";
+          triggerNativeCamera();
+        });
+    }
+
+    function closeCameraModal() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(function(t) { t.stop(); });
+        mediaStream = null;
+      }
+      document.getElementById("camera-modal").style.display = "none";
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById("camera-video");
+      if (!video.videoWidth) { triggerNativeCamera(); return; }
+      applyWatermarkToCanvas(video, video.videoWidth, video.videoHeight);
+    }
+
+    function retakePhoto() {
+      capturedPhotoData = null;
+      if (mediaStream) {
+        document.getElementById("camera-video").style.display = "block";
+        document.getElementById("camera-preview").style.display = "none";
+        document.getElementById("camera-controls-capture").style.display = "flex";
+        document.getElementById("camera-controls-confirm").style.display = "none";
+      } else {
+        document.getElementById("camera-preview").style.display = "none";
+        document.getElementById("camera-controls-capture").style.display = "flex";
+        document.getElementById("camera-controls-confirm").style.display = "none";
+        triggerNativeCamera();
+      }
+    }
+
+    function uploadCapturedPhoto() {
+      if (!capturedPhotoData) { showNotify("Silakan ambil foto terlebih dahulu.", "error"); return; }
+      if (!sfData || !sfData.activeVisit) { showNotify("Data kunjungan aktif tidak ditemukan.", "error"); return; }
+
+      const visit = sfData.activeVisit;
+      showLoading("Mengunggah foto ke Google Drive...");
+      callGasApi("uploadVisitPhoto", {
+        id_kunjungan: visit.id_kunjungan,
+        id_sf: currentUser.id_sf,
+        id_odp: visit.id_odp,
+        tipe_foto: photoMode,
+        base64Data: capturedPhotoData
+      }, function(res) {
+        hideLoading();
+        if (res && res.success) {
+          closeCameraModal();
+          showNotify(res.message || "Foto berhasil disimpan.", "success");
+          if (photoMode === "CHECKIN") {
+            visit.foto_checkin = res.fileUrl;
+            document.getElementById("badge-foto-checkin").className = "badge badge-green";
+            document.getElementById("badge-foto-checkin").textContent = "Sudah Diambil";
+            document.getElementById("foto-checkin-done-box").style.display = "block";
+            document.getElementById("foto-checkin-action").style.display = "none";
+          } else if (photoMode === "CHECKOUT") {
+            visit.foto_checkout = res.fileUrl;
+            document.getElementById("badge-foto-checkout").className = "badge badge-green";
+            document.getElementById("badge-foto-checkout").textContent = "Sudah Diambil";
+            document.getElementById("foto-checkout-done-box").style.display = "block";
+          }
+          checkCheckoutState();
+        } else {
+          showNotify((res && res.message) ? res.message : "Gagal mengunggah foto.", "error");
+        }
+      });
+    }
+
+    function updateMapUserAndRoute() {
+      if (!leafletMap || typeof L === "undefined" || !userPos.lat || !userPos.lng) return;
+
+      if (!leafletUserMarker) {
+        leafletUserMarker = L.circleMarker([userPos.lat, userPos.lng], {
+          radius: 9, fillColor: "#2563EB", color: "#FFFFFF", weight: 2.5, opacity: 1, fillOpacity: 0.95
+        }).addTo(leafletMap).bindPopup("Posisi Anda (SF)");
+      } else {
+        leafletUserMarker.setLatLng([userPos.lat, userPos.lng]);
+      }
+
+      if (leafletRouteLine) {
+        leafletMap.removeLayer(leafletRouteLine);
+        leafletRouteLine = null;
+      }
+
+      if (selectedMapOdp) {
+        leafletRouteLine = L.polyline([
+          [userPos.lat, userPos.lng],
+          [selectedMapOdp.lat, selectedMapOdp.lng]
+        ], { color: "#E60000", weight: 3, dashArray: "6, 6" }).addTo(leafletMap);
+      }
+    }
+
+    function renderMapView() {
+      const listEl = document.getElementById("map-odp-list");
+      const targets = (sfData && sfData.targets) ? sfData.targets : [];
+
+      let listHtml = "";
+      targets.forEach(function(odp) {
+        let distTxt = "Menunggu GPS";
+        if (userPos.lat) distTxt = Math.round(haversineMeters(userPos.lat, userPos.lng, odp.lat, odp.lng)) + " meter";
+        listHtml +=
+          '<div style="border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+            '<div>' +
+              "<strong>" + odp.nama_odp + "</strong> (" + odp.status_misi + ")<br>" +
+              '<span style="font-size:12px; color:var(--text-muted);">' + odp.desa + ", " + odp.kecamatan + " &bull; Jarak: <strong>" + distTxt + "</strong></span>" +
+            "</div>" +
+            '<a href="https://www.google.com/maps/dir/?api=1&destination=' + odp.lat + "," + odp.lng + '" target="_blank" class="btn btn-sm btn-primary">' +
+              '<i class="fa-solid fa-diamond-turn-right"></i> Navigasi' +
+            "</a>" +
+          "</div>";
+      });
+      listEl.innerHTML = listHtml || '<p style="font-size:13px; color:var(--text-muted);">Tidak ada target ODP.</p>';
+
+      if (typeof L === "undefined") {
+        document.getElementById("map").innerHTML = '<div style="padding:16px; text-align:center; color:var(--text-muted);">Pustaka Leaflet belum termuat.</div>';
+        return;
+      }
+
+      const center = targets.length > 0
+        ? [targets[0].lat, targets[0].lng]
+        : (userPos.lat ? [userPos.lat, userPos.lng] : [-6.9175, 107.6191]);
+
+      if (!leafletMap) {
+        leafletMap = L.map("map").setView(center, 15);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(leafletMap);
+      } else {
+        leafletMap.invalidateSize();
+        leafletMap.setView(center, 15);
+      }
+
+      leafletMarkers.forEach(function(m) { leafletMap.removeLayer(m); });
+      leafletMarkers = [];
+      leafletRadiusCircles.forEach(function(c) { leafletMap.removeLayer(c); });
+      leafletRadiusCircles = [];
+
+      targets.forEach(function(odp) {
+        let color = "#EF4444";
+        if (odp.status_misi === "SEDANG_KUNJUNGAN") color = "#F59E0B";
+        else if (odp.status_misi === "SELESAI") color = "#10B981";
+        else if (odp.status_misi === "GAGAL" || odp.status_misi === "BERMASALAH") color = "#64748B";
+
+        const circle = L.circle([odp.lat, odp.lng], {
+          radius: MAX_RADIUS, color: color, fillColor: color, fillOpacity: 0.12, weight: 1.5, dashArray: "4, 4"
+        }).addTo(leafletMap);
+        leafletRadiusCircles.push(circle);
+
+        const marker = L.circleMarker([odp.lat, odp.lng], {
+          radius: 10, fillColor: color, color: "#FFFFFF", weight: 2, opacity: 1, fillOpacity: 0.92
+        }).addTo(leafletMap);
+
+        marker.bindPopup("<strong>" + odp.nama_odp + "</strong><br>" + odp.desa + ", " + odp.kecamatan + "<br>Status: " + odp.status_misi);
+        marker.on("click", function() {
+          selectedMapOdp = odp;
+          document.getElementById("map-selected-panel").style.display = "block";
+          document.getElementById("map-odp-title").textContent = odp.nama_odp + " (" + odp.id_odp + ")";
+          const distStr = userPos.lat ? Math.round(haversineMeters(userPos.lat, userPos.lng, odp.lat, odp.lng)) + " meter" : "-";
+          document.getElementById("map-odp-desc").textContent = odp.desa + ", " + odp.kecamatan + " | Status: " + odp.status_misi + " | Jarak: " + distStr;
+          document.getElementById("map-gmaps-link").href = "https://www.google.com/maps/dir/?api=1&destination=" + odp.lat + "," + odp.lng;
+          updateMapUserAndRoute();
+        });
+
+        leafletMarkers.push(marker);
+      });
+
+      updateMapUserAndRoute();
+    }
+
+    function centerMapToUser() {
+      if (leafletMap && userPos.lat) {
+        leafletMap.setView([userPos.lat, userPos.lng], 17);
+        updateMapUserAndRoute();
+      } else {
+        requestGpsNow();
+      }
+    }
+
+    function goToCheckinFromMap() { if (selectedMapOdp) selectOdpForVisit(selectedMapOdp.id_odp); }
+
+    function submitInsightMarket() {
+      const idOdp = document.getElementById("ins-odp").value;
+      const rumah = document.getElementById("ins-rumah").value;
+      const belum = document.getElementById("ins-belum").value;
+      const prospek = document.getElementById("ins-prospek").value;
+
+      if (!idOdp || !rumah || !belum || !prospek) {
+        showNotify("Lengkapi ODP, Jumlah Rumah, Rumah Belum IndiHome, dan Jumlah Prospek.", "error");
+        return;
+      }
+
+      const odpObj = (sfData && sfData.targets)
+        ? sfData.targets.find(function(t) { return t.id_odp === idOdp; })
+        : null;
+
+      showLoading("Menyimpan Insight Market...");
+      callGasApi("saveInsightMarket", {
+        id_sf: currentUser.id_sf,
+        id_odp: idOdp,
+        kecamatan: odpObj ? odpObj.kecamatan : currentUser.kecamatan,
+        desa: odpObj ? odpObj.desa : currentUser.desa,
+        jumlah_rumah: rumah,
+        rumah_belum_indihome: belum,
+        potensi_pelanggan: document.getElementById("ins-potensi").value || belum,
+        jumlah_pelanggan_kompetitor: document.getElementById("ins-komp-jml").value || 0,
+        nama_kompetitor: document.getElementById("ins-komp-nama").value,
+        harga_kompetitor: document.getElementById("ins-komp-harga").value,
+        area_belum_terjangkau: document.getElementById("ins-area-blank").value,
+        minat_pelanggan: document.getElementById("ins-minat").value,
+        jumlah_prospek: prospek,
+        kendala_market: document.getElementById("ins-kendala").value,
+        peluang_penjualan: document.getElementById("ins-peluang").value,
+        rekomendasi_manual: document.getElementById("ins-rekomendasi").value
+      }, function(res) {
+        hideLoading();
+        if (res && res.success) {
+          showNotify(res.generatedInsight || res.message, "success");
+          document.getElementById("ins-rumah").value = "";
+          document.getElementById("ins-belum").value = "";
+          document.getElementById("ins-potensi").value = "";
+          document.getElementById("ins-prospek").value = "";
+          document.getElementById("ins-rekomendasi").value = "";
+          loadInsightList();
+        } else {
+          showNotify((res && res.message) ? res.message : "Gagal menyimpan.", "error");
+        }
+      });
+    }
+
+    function loadInsightList() {
+      if (!currentUser) return;
+      callGasApi("getInsightSummary", { role: currentUser.role, id_sf: currentUser.id_sf }, function(res) {
+        const container = document.getElementById("insight-list-container");
+        if (!res || !res.insights || res.insights.length === 0) {
+          container.innerHTML = '<p style="font-size:13px; color:var(--text-muted);">Belum ada data insight market.</p>';
+          return;
+        }
+        container.innerHTML = res.insights.map(function(item) {
+          return '<div style="border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; background:#F8FAFC;">' +
+            '<div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);">' +
+              "<span><strong>" + item.id_odp + "</strong> &bull; " + item.desa + ", " + item.kecamatan + "</span>" +
+              "<span>" + item.tanggal + " (SF: " + item.id_sf + ")</span>" +
+            "</div>" +
+            '<div style="font-size:13px; margin-top:6px; font-weight:600; color:var(--tsel-navy);">' +
+              "Rumah: " + item.jumlah_rumah + " | Potensi: " + item.potensi_pelanggan + " | Prospek: " + item.jumlah_prospek + " | Minat: " + item.minat_pelanggan +
+            "</div>" +
+            '<div style="font-size:12px; color:#047857; background:#ECFDF5; padding:8px; border-radius:8px; margin-top:8px;">' +
+              item.rekomendasi_aksi +
+            "</div>" +
+          "</div>";
+        }).join("");
+      });
+    }
+
+    function loadSupervisorData() {
+      const filters = {
+        tanggal: document.getElementById("spv-filter-date").value,
+        id_sf: document.getElementById("spv-filter-sf").value,
+        status: document.getElementById("spv-filter-status").value
+      };
+
+      showLoading("Memuat data Supervisor...");
+      callGasApi("getSupervisorDashboard", filters, function(res) {
+        hideLoading();
+        if (!res || !res.success) return;
+
+        const s = res.summary;
+        document.getElementById("spv-sf-aktif").textContent = s.totalSfAktif;
+        document.getElementById("spv-target-odp").textContent = s.totalTargetOdp;
+        document.getElementById("spv-odp-selesai").textContent = s.odpSelesai + " (" + s.pctTarget + "%)";
+        document.getElementById("spv-sf-sedang").textContent = s.sfSedangKunjungan;
+        document.getElementById("spv-sf-belum").textContent = s.sfBelumCheckin;
+        document.getElementById("spv-tidak-valid").textContent = s.kunjunganTidakValid;
+
+        const sfSel = document.getElementById("spv-filter-sf");
+        const prevSf = sfSel.value;
+        sfSel.innerHTML = '<option value="ALL">Semua SF</option>';
+        res.sfOptions.forEach(function(sf) {
+          sfSel.innerHTML += '<option value="' + sf.id_sf + '">' + sf.id_sf + " - " + sf.nama_sf + "</option>";
+        });
+        sfSel.value = prevSf;
+
+        document.getElementById("spv-ranking-body").innerHTML = res.ranking.map(function(r, idx) {
+          const cls = r.status_aktivitas === "SEDANG_KUNJUNGAN"
+            ? "badge-yellow"
+            : (r.status_aktivitas === "SUDAH_CHECKOUT" ? "badge-green" : "badge-gray");
+          return "<tr>" +
+            "<td><strong>#" + (idx + 1) + "</strong></td>" +
+            "<td><strong>" + r.nama_sf + '</strong><br><span style="font-size:11px; color:var(--text-muted);">' + r.id_sf + "</span></td>" +
+            "<td>" + r.wilayah + "</td>" +
+            '<td><span class="badge ' + cls + '">' + r.status_aktivitas + "</span></td>" +
+            "<td>" + r.target + "</td>" +
+            "<td>" + r.selesai + "</td>" +
+            "<td><strong>" + r.persentase + "%</strong></td>" +
+          "</tr>";
+        }).join("") || '<tr><td colspan="7" style="text-align:center;">Tidak ada data SF.</td></tr>';
+
+        document.getElementById("spv-visits-body").innerHTML = res.visits.map(function(v) {
+          const cls = v.status === "SELESAI" ? "badge-green" : (v.status === "BERMASALAH" ? "badge-red" : "badge-yellow");
+          const fIn = v.foto_in ? '<a href="' + v.foto_in.split(" ")[0] + '" target="_blank" class="badge badge-gray">Foto In</a>' : "-";
+          const fOut = v.foto_out ? '<a href="' + v.foto_out.split(" ")[0] + '" target="_blank" class="badge badge-green">Foto Out</a>' : "";
+          return "<tr>" +
+            "<td>In: " + v.waktu_in + "<br>Out: " + v.waktu_out + "</td>" +
+            "<td><strong>" + v.nama_sf + '</strong><br><span style="font-size:11px;">' + v.id_sf + "</span></td>" +
+            "<td><strong>" + v.nama_odp + '</strong><br><span style="font-size:11px;">' + v.id_odp + "</span></td>" +
+            "<td>In: " + v.jarak_in + "m<br>Out: " + (v.jarak_out !== "" ? v.jarak_out + "m" : "-") + "</td>" +
+            "<td>" + v.durasi + " mnt</td>" +
+            '<td><span class="badge ' + cls + '">' + v.status + '</span><br><span style="font-size:11px;">' + (v.hasil || "-") + "</span></td>" +
+            "<td>" + fIn + " " + fOut + "</td>" +
+          "</tr>";
+        }).join("") || '<tr><td colspan="7" style="text-align:center;">Belum ada kunjungan hari ini.</td></tr>';
+      });
+    }
+  </script>
+</body>
+</html>
